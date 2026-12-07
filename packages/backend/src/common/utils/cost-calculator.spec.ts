@@ -94,9 +94,9 @@ describe('computeTokenCost', () => {
     const deepseekPricing: PricingEntry = {
       model_name: 'deepseek-v4-pro',
       provider: 'DeepSeek',
-      input_price_per_token: 0.435 / 1_000_000,
-      output_price_per_token: 0.87 / 1_000_000,
-      cache_read_price_per_token: 0.003625 / 1_000_000,
+      input_price_per_token: 1.32 / 1_000_000,
+      output_price_per_token: 3.96 / 1_000_000,
+      cache_read_price_per_token: 4.4e-8,
       display_name: 'DeepSeek V4 Pro',
     };
 
@@ -108,7 +108,7 @@ describe('computeTokenCost', () => {
       pricing: deepseekPricing,
     });
 
-    expect(result).toBeCloseTo(0.0074298, 10);
+    expect(result).toBeCloseTo(0.0248424, 10);
   });
 
   it('falls back to input price for cache-read tokens without cache-read pricing', () => {
@@ -454,15 +454,15 @@ describe('computeTokenCost', () => {
     const peakPricing: PricingEntry = {
       model_name: 'deepseek-v4-flash',
       provider: 'DeepSeek',
-      input_price_per_token: 0.22e-6,
-      output_price_per_token: 0.66e-6,
-      cache_read_price_per_token: 0.007e-6,
+      input_price_per_token: 0.15e-6,
+      output_price_per_token: 0.6e-6,
+      cache_read_price_per_token: 0.003e-6,
       time_tiers: [
         {
           windows: ['01:00-04:00', '06:00-10:00'],
-          input_price_per_token: 0.44e-6,
-          output_price_per_token: 1.32e-6,
-          cache_read_price_per_token: 0.014e-6,
+          input_price_per_token: 0.3e-6,
+          output_price_per_token: 1.2e-6,
+          cache_read_price_per_token: 0.006e-6,
         },
       ],
       display_name: 'DeepSeek V4 Flash',
@@ -476,12 +476,12 @@ describe('computeTokenCost', () => {
 
     it('bills the base rate outside every peak window', () => {
       const cost = computeTokenCost({ ...base, at: new Date('2026-08-17T12:00:00Z') });
-      expect(cost).toBeCloseTo(0.22 + 0.66, 10);
+      expect(cost).toBeCloseTo(0.15 + 0.6, 10);
     });
 
     it('bills the tier rate inside a peak window', () => {
       const cost = computeTokenCost({ ...base, at: new Date('2026-08-17T02:30:00Z') });
-      expect(cost).toBeCloseTo(0.44 + 1.32, 10);
+      expect(cost).toBeCloseTo(0.3 + 1.2, 10);
     });
 
     it('bills the base rate on a weekend hour inside a weekday-only window', () => {
@@ -496,7 +496,7 @@ describe('computeTokenCost', () => {
         pricing: weekdayOnly,
         at: new Date('2026-08-22T02:00:00Z'),
       });
-      expect(cost).toBeCloseTo(0.22 + 0.66, 10);
+      expect(cost).toBeCloseTo(0.15 + 0.6, 10);
     });
 
     it('bills the tier rate on a weekday hour inside a weekday-only window', () => {
@@ -510,7 +510,7 @@ describe('computeTokenCost', () => {
         pricing: weekdayOnly,
         at: new Date('2026-08-21T02:00:00Z'),
       });
-      expect(cost).toBeCloseTo(0.44 + 1.32, 10);
+      expect(cost).toBeCloseTo(0.3 + 1.2, 10);
     });
 
     it('bills a Sunday at the tier rate when Sunday is listed', () => {
@@ -524,7 +524,7 @@ describe('computeTokenCost', () => {
         pricing: sundayOnly,
         at: new Date('2026-08-23T02:00:00Z'),
       });
-      expect(cost).toBeCloseTo(0.44 + 1.32, 10);
+      expect(cost).toBeCloseTo(0.3 + 1.2, 10);
     });
 
     it('treats an empty day list as every day', () => {
@@ -537,7 +537,7 @@ describe('computeTokenCost', () => {
         pricing: everyDay,
         at: new Date('2026-08-22T02:00:00Z'),
       });
-      expect(cost).toBeCloseTo(0.44 + 1.32, 10);
+      expect(cost).toBeCloseTo(0.3 + 1.2, 10);
     });
 
     it('credits a midnight-crossing window to the day it opened on', () => {
@@ -554,14 +554,14 @@ describe('computeTokenCost', () => {
           pricing: fridayNight,
           at: new Date('2026-08-22T00:30:00Z'),
         }),
-      ).toBeCloseTo(0.44 + 1.32, 10);
+      ).toBeCloseTo(0.3 + 1.2, 10);
       expect(
         computeTokenCost({
           ...base,
           pricing: fridayNight,
           at: new Date('2026-08-22T23:30:00Z'),
         }),
-      ).toBeCloseTo(0.22 + 0.66, 10);
+      ).toBeCloseTo(0.15 + 0.6, 10);
     });
 
     it('bills a window that opens Sunday and runs into Monday on Sunday terms', () => {
@@ -578,16 +578,16 @@ describe('computeTokenCost', () => {
           pricing: sundayNight,
           at: new Date('2026-08-24T00:30:00Z'),
         }),
-      ).toBeCloseTo(0.44 + 1.32, 10);
+      ).toBeCloseTo(0.3 + 1.2, 10);
     });
 
     it('treats window starts as inclusive and ends as exclusive', () => {
       expect(computeTokenCost({ ...base, at: new Date('2026-08-17T06:00:00Z') })).toBeCloseTo(
-        0.44 + 1.32,
+        0.3 + 1.2,
         10,
       );
       expect(computeTokenCost({ ...base, at: new Date('2026-08-17T10:00:00Z') })).toBeCloseTo(
-        0.22 + 0.66,
+        0.15 + 0.6,
         10,
       );
     });
@@ -598,7 +598,7 @@ describe('computeTokenCost', () => {
         cacheReadTokens: 1_000_000,
         at: new Date('2026-08-17T02:00:00Z'),
       });
-      expect(cost).toBeCloseTo(0.014 + 1.32, 10);
+      expect(cost).toBeCloseTo(0.006 + 1.2, 10);
     });
 
     it('falls back to the tier input price for cache writes the tier does not price', () => {
@@ -607,7 +607,7 @@ describe('computeTokenCost', () => {
         cacheCreationTokens: 1_000_000,
         at: new Date('2026-08-17T02:00:00Z'),
       });
-      expect(cost).toBeCloseTo(0.44 + 1.32, 10);
+      expect(cost).toBeCloseTo(0.3 + 1.2, 10);
     });
 
     it('matches windows that wrap past midnight', () => {
@@ -616,20 +616,20 @@ describe('computeTokenCost', () => {
         time_tiers: [
           {
             windows: ['22:00-02:00'],
-            input_price_per_token: 0.44e-6,
-            output_price_per_token: 1.32e-6,
+            input_price_per_token: 0.3e-6,
+            output_price_per_token: 1.2e-6,
           },
         ],
       };
       expect(
         computeTokenCost({ ...base, pricing: wrapped, at: new Date('2026-08-17T23:00:00Z') }),
-      ).toBeCloseTo(0.44 + 1.32, 10);
+      ).toBeCloseTo(0.3 + 1.2, 10);
       expect(
         computeTokenCost({ ...base, pricing: wrapped, at: new Date('2026-08-17T01:30:00Z') }),
-      ).toBeCloseTo(0.44 + 1.32, 10);
+      ).toBeCloseTo(0.3 + 1.2, 10);
       expect(
         computeTokenCost({ ...base, pricing: wrapped, at: new Date('2026-08-17T12:00:00Z') }),
-      ).toBeCloseTo(0.22 + 0.66, 10);
+      ).toBeCloseTo(0.15 + 0.6, 10);
     });
 
     it('never matches a zero-length window (start === end)', () => {
@@ -638,8 +638,8 @@ describe('computeTokenCost', () => {
         time_tiers: [
           {
             windows: ['12:00-12:00'],
-            input_price_per_token: 0.44e-6,
-            output_price_per_token: 1.32e-6,
+            input_price_per_token: 0.3e-6,
+            output_price_per_token: 1.2e-6,
           },
         ],
       };
@@ -647,7 +647,7 @@ describe('computeTokenCost', () => {
       // become a full-day peak band — base rates apply at any hour.
       for (const at of ['2026-08-17T12:00:00Z', '2026-08-17T00:00:00Z', '2026-08-17T18:30:00Z']) {
         expect(computeTokenCost({ ...base, pricing: degenerate, at: new Date(at) })).toBeCloseTo(
-          0.22 + 0.66,
+          0.15 + 0.6,
           10,
         );
       }
@@ -656,7 +656,7 @@ describe('computeTokenCost', () => {
     it('defaults the billing timestamp to now', () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-08-17T02:00:00Z'));
       try {
-        expect(computeTokenCost({ ...base })).toBeCloseTo(0.44 + 1.32, 10);
+        expect(computeTokenCost({ ...base })).toBeCloseTo(0.3 + 1.2, 10);
       } finally {
         jest.useRealTimers();
       }
@@ -669,13 +669,13 @@ describe('computeTokenCost', () => {
           {
             windows: ['01:00-04:00'],
             input_price_per_token: null,
-            output_price_per_token: 1.32e-6,
+            output_price_per_token: 1.2e-6,
           },
         ],
       };
       expect(
         computeTokenCost({ ...base, pricing: incomplete, at: new Date('2026-08-17T02:00:00Z') }),
-      ).toBeCloseTo(0.22 + 0.66, 10);
+      ).toBeCloseTo(0.15 + 0.6, 10);
     });
 
     it('ignores malformed windows instead of matching them', () => {
@@ -684,14 +684,14 @@ describe('computeTokenCost', () => {
         time_tiers: [
           {
             windows: ['nonsense', '01:00-'],
-            input_price_per_token: 0.44e-6,
-            output_price_per_token: 1.32e-6,
+            input_price_per_token: 0.3e-6,
+            output_price_per_token: 1.2e-6,
           },
         ],
       };
       expect(
         computeTokenCost({ ...base, pricing: malformed, at: new Date('2026-08-17T02:00:00Z') }),
-      ).toBeCloseTo(0.22 + 0.66, 10);
+      ).toBeCloseTo(0.15 + 0.6, 10);
     });
 
     it('ignores an hour outside 00-23 instead of opening a band the next day', () => {
@@ -704,7 +704,7 @@ describe('computeTokenCost', () => {
       };
       expect(
         computeTokenCost({ ...base, pricing: corrupt, at: new Date('2026-08-18T01:30:00Z') }),
-      ).toBeCloseTo(0.22 + 0.66, 10);
+      ).toBeCloseTo(0.15 + 0.6, 10);
     });
 
     it('ignores a minute outside 00-59', () => {
@@ -714,14 +714,14 @@ describe('computeTokenCost', () => {
       };
       expect(
         computeTokenCost({ ...base, pricing: corrupt, at: new Date('2026-08-18T01:50:00Z') }),
-      ).toBeCloseTo(0.22 + 0.66, 10);
+      ).toBeCloseTo(0.15 + 0.6, 10);
     });
 
     it('ignores an empty tier list', () => {
       const empty: PricingEntry = { ...peakPricing, time_tiers: [] };
       expect(
         computeTokenCost({ ...base, pricing: empty, at: new Date('2026-08-17T02:00:00Z') }),
-      ).toBeCloseTo(0.22 + 0.66, 10);
+      ).toBeCloseTo(0.15 + 0.6, 10);
     });
   });
 
